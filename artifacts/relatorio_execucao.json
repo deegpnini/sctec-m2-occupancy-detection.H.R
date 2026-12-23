@@ -11,6 +11,15 @@
         "HumidityRatio",
         "Occupancy"
       ],
+      "dtypes": {
+        "date": "str",
+        "Temperature": "float64",
+        "Humidity": "float64",
+        "Light": "float64",
+        "CO2": "float64",
+        "HumidityRatio": "float64",
+        "Occupancy": "int64"
+      },
       "nulos_total": 0,
       "duplicadas": 0,
       "distribuicao_alvo": {
@@ -29,6 +38,15 @@
         "HumidityRatio",
         "Occupancy"
       ],
+      "dtypes": {
+        "date": "str",
+        "Temperature": "float64",
+        "Humidity": "float64",
+        "Light": "float64",
+        "CO2": "float64",
+        "HumidityRatio": "float64",
+        "Occupancy": "int64"
+      },
       "nulos_total": 0,
       "duplicadas": 0,
       "distribuicao_alvo": {
@@ -47,6 +65,15 @@
         "HumidityRatio",
         "Occupancy"
       ],
+      "dtypes": {
+        "date": "str",
+        "Temperature": "float64",
+        "Humidity": "float64",
+        "Light": "float64",
+        "CO2": "float64",
+        "HumidityRatio": "float64",
+        "Occupancy": "int64"
+      },
       "nulos_total": 0,
       "duplicadas": 0,
       "distribuicao_alvo": {
@@ -54,6 +81,71 @@
         "1": 2049
       }
     }
+  },
+  "anomalias_fisicas_treino": {
+    "light_negativo": 0,
+    "co2_nao_positivo": 0,
+    "umidade_fora_0_100": 0
+  },
+  "correlacao_humidity_humidityratio": 0.9552,
+  "estatisticas_treino": {
+    "Temperature": {
+      "count": 8143.0,
+      "mean": 20.6191,
+      "std": 1.0169,
+      "min": 19.0,
+      "25%": 19.7,
+      "50%": 20.39,
+      "75%": 21.39,
+      "max": 23.18
+    },
+    "Humidity": {
+      "count": 8143.0,
+      "mean": 25.7315,
+      "std": 5.5312,
+      "min": 16.745,
+      "25%": 20.2,
+      "50%": 26.2225,
+      "75%": 30.5333,
+      "max": 39.1175
+    },
+    "Light": {
+      "count": 8143.0,
+      "mean": 119.5194,
+      "std": 194.7558,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 0.0,
+      "75%": 256.375,
+      "max": 1546.3333
+    },
+    "CO2": {
+      "count": 8143.0,
+      "mean": 606.5462,
+      "std": 314.3209,
+      "min": 412.75,
+      "25%": 439.0,
+      "50%": 453.5,
+      "75%": 638.8333,
+      "max": 2028.5
+    },
+    "HumidityRatio": {
+      "count": 8143.0,
+      "mean": 0.0039,
+      "std": 0.0009,
+      "min": 0.0027,
+      "25%": 0.0031,
+      "50%": 0.0038,
+      "75%": 0.0044,
+      "max": 0.0065
+    }
+  },
+  "exemplos_dentro_faixa_treino": {
+    "Temperature": true,
+    "Humidity": true,
+    "Light": true,
+    "CO2": true,
+    "HumidityRatio": true
   },
   "features": [
     "Temperature",
@@ -68,48 +160,48 @@
   "diff_maxima_recarregamento": 0.0,
   "exemplos_predicao": [
     {
-      "cenario": "Sala vazia noturna (luz apagada, CO2 baixo)",
-      "Temperature": 20.5,
-      "Humidity": 25.0,
+      "cenario": "Sala vazia noturna (P10 do treino)",
+      "Temperature": 19.39,
+      "Humidity": 18.89,
       "Light": 0.0,
-      "CO2": 430.0,
-      "HumidityRatio": 0.00375,
+      "CO2": 432.8,
+      "HumidityRatio": 0.00276,
       "classe_prevista": 0,
       "interpretacao": "Desocupado (0)",
-      "prob_ocupado": 0.0006
+      "prob_ocupado": 0.003
     },
     {
-      "cenario": "Inicio de expediente (luz natural moderada)",
-      "Temperature": 21.8,
-      "Humidity": 27.5,
-      "Light": 210.0,
-      "CO2": 580.0,
-      "HumidityRatio": 0.00448,
+      "cenario": "Ambiente em repouso diurno (P40 do treino)",
+      "Temperature": 20.221,
+      "Humidity": 24.29,
+      "Light": 0.0,
+      "CO2": 446.0,
+      "HumidityRatio": 0.00366,
       "classe_prevista": 0,
       "interpretacao": "Desocupado (0)",
-      "prob_ocupado": 0.0143
+      "prob_ocupado": 0.0009
     },
     {
-      "cenario": "Caso limitrofe (luz 430 lux, CO2 750 ppm)",
-      "Temperature": 23.2,
-      "Humidity": 27.3,
-      "Light": 430.0,
-      "CO2": 750.0,
-      "HumidityRatio": 0.0048,
-      "classe_prevista": 0,
-      "interpretacao": "Desocupado (0)",
-      "prob_ocupado": 0.3384
-    },
-    {
-      "cenario": "Reuniao cheia (CO2 alto, luz artificial)",
-      "Temperature": 24.0,
-      "Humidity": 31.0,
-      "Light": 480.0,
-      "CO2": 1150.0,
-      "HumidityRatio": 0.00575,
+      "cenario": "Caso limitrofe de transicao (P78 do treino)",
+      "Temperature": 21.5,
+      "Humidity": 31.05,
+      "Light": 396.0,
+      "CO2": 725.5,
+      "HumidityRatio": 0.00443,
       "classe_prevista": 1,
       "interpretacao": "Ocupado (1)",
-      "prob_ocupado": 0.8146
+      "prob_ocupado": 0.6891
+    },
+    {
+      "cenario": "Sala ocupada / reuniao ativa (P95 do treino)",
+      "Temperature": 22.39,
+      "Humidity": 34.422,
+      "Light": 480.66667,
+      "CO2": 1293.675,
+      "HumidityRatio": 0.00534,
+      "classe_prevista": 1,
+      "interpretacao": "Ocupado (1)",
+      "prob_ocupado": 0.9896
     }
   ]
 }

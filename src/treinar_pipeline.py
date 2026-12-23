@@ -18,7 +18,7 @@ ARTIFACTS_DIR = BASE_DIR / "artifacts"
 
 FEATURES = ["Temperature", "Humidity", "Light", "CO2", "HumidityRatio"]
 ALVO = "Occupancy"
-COLUNAS_DESCARTADAS = ["date"]
+COLUNAS_ESPERADAS = ["date", "Temperature", "Humidity", "Light", "CO2", "HumidityRatio", "Occupancy"]
 
 
 def sha256_arquivo(caminho: Path) -> str:
@@ -33,9 +33,11 @@ def auditar_datasets() -> dict:
     resumo = {}
     for nome in ["datatraining.txt", "datatest.txt", "datatest2.txt"]:
         df = pd.read_csv(DATA_DIR / nome)
+        assert list(df.columns) == COLUNAS_ESPERADAS
         resumo[nome] = {
             "linhas": int(df.shape[0]),
             "colunas": list(df.columns),
+            "dtypes": {col: str(dtype) for col, dtype in df.dtypes.items()},
             "nulos_total": int(df.isnull().sum().sum()),
             "duplicadas": int(df.duplicated().sum()),
             "distribuicao_alvo": {int(k): int(v) for k, v in df[ALVO].value_counts().items()},
@@ -45,21 +47,21 @@ def auditar_datasets() -> dict:
 
 def main() -> None:
     ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
-
-    print("=== 1. AUDITORIA DOS ARQUIVOS UCI (OCCUPANCY DETECTION) ===")
     auditoria = auditar_datasets()
-    for nome, info in auditoria.items():
-        print(f"- {nome}: {info["linhas"]} linhas | nulos={info["nulos_total"]} | alvo={info["distribuicao_alvo"]}")
 
-    # Carrega SOMENTE datatraining.txt para ajuste do pipeline (zero vazamento)
     df_treino = pd.read_csv(DATA_DIR / "datatraining.txt")
     X_treino = df_treino[FEATURES].copy()
     y_treino = df_treino[ALVO].astype(int).copy()
+    assert "date" not in X_treino.columns
 
-    assert "date" not in X_treino.columns, "Erro: coluna date nao pode entrar em X!"
-    assert list(X_treino.columns) == FEATURES
+    anomalias_fisicas = {
+        "light_negativo": int((X_treino["Light"] < 0).sum()),
+        "co2_nao_positivo": int((X_treino["CO2"] <= 0).sum()),
+        "umidade_fora_0_100": int(((X_treino["Humidity"] < 0) | (X_treino["Humidity"] > 100)).sum()),
+    }
+    corr_umidade = float(X_treino["Humidity"].corr(X_treino["HumidityRatio"]))
+    stats_treino = X_treino.describe().round(4).to_dict()
 
-    print("\n=== 2. CONSTRUCAO E TREINAMENTO DO PIPELINE (APENAS TREINO) ===")
     pipeline = Pipeline(
         steps=[
             ("imputador", SimpleImputer(strategy="median")),
@@ -68,51 +70,50 @@ def main() -> None:
         ]
     )
     pipeline.fit(X_treino, y_treino)
-    print("Pipeline treinado com sucesso:", [step[0] for step in pipeline.steps])
 
-    # Cenarios de exemplo para demonstracao de inferencia
-    exemplos = pd.DataFrame(
-        [
-            {"cenario": "Sala vazia noturna (luz apagada, CO2 baixo)", "Temperature": 20.5, "Humidity": 25.0, "Light": 0.0, "CO2": 430.0, "HumidityRatio": 0.00375},
-            {"cenario": "Inicio de expediente (luz natural moderada)", "Temperature": 21.8, "Humidity": 27.5, "Light": 210.0, "CO2": 580.0, "HumidityRatio": 0.00448},
-            {"cenario": "Caso limitrofe (luz 430 lux, CO2 750 ppm)", "Temperature": 23.2, "Humidity": 27.3, "Light": 430.0, "CO2": 750.0, "HumidityRatio": 0.00480},
-            {"cenario": "Reuniao cheia (CO2 alto, luz artificial)", "Temperature": 24.0, "Humidity": 31.0, "Light": 480.0, "CO2": 1150.0, "HumidityRatio": 0.00575},
-        ]
-    )
+    q = X_treino.quantile([0.10, 0.40, 0.78, 0.95]).round(5)
+    nomes_cenarios = [
+        "Sala vazia noturna (P10 do treino)",
+        "Ambiente em repouso diurno (P40 do treino)",
+        "Caso limitrofe de transicao (P78 do treino)",
+        "Sala ocupada / reuniao ativa (P95 do treino)",
+    ]
+    exemplos = q.reset_index(drop=True)
+    exemplos.insert(0, "cenario", nomes_cenarios)
 
-    X_exemplos = exemplos[FEATURES]
-    probs_orig = pipeline.predict_proba(X_exemplos)[:, 1]
-    preds_orig = pipeline.predict(X_exemplos)
+    dentro_faixa = {}
+    for col in FEATURES:
+        c_min, c_max = float(X_treino[col].min()), float(X_treino[col].max())
+        dentro_faixa[col] = bool(((exemplos[col] >= c_min) & (exemplos[col] <= c_max)).all())
+    assert all(dentro_faixa.values())
 
-    # Serializacao do Pipeline completo
+    X_ex = exemplos[FEATURES]
+    probs_orig = pipeline.predict_proba(X_ex)[:, 1]
+    preds_orig = pipeline.predict(X_ex)
+
     caminho_modelo = ARTIFACTS_DIR / "pipeline_ocupacao_v1.joblib"
     joblib.dump(pipeline, caminho_modelo)
     hash_modelo = sha256_arquivo(caminho_modelo)
 
-    # Teste de carregamento do artefato salvo e verificacao de equivalencia
     pipeline_carregado = joblib.load(caminho_modelo)
-    probs_carr = pipeline_carregado.predict_proba(X_exemplos)[:, 1]
-    preds_carr = pipeline_carregado.predict(X_exemplos)
+    probs_carr = pipeline_carregado.predict_proba(X_ex)[:, 1]
+    preds_carr = pipeline_carregado.predict(X_ex)
 
     diff_maxima = float(np.max(np.abs(probs_orig - probs_carr)))
-    assert np.array_equal(preds_orig, preds_carr), "Divergencia nas classes previstas!"
-    assert diff_maxima == 0.0, f"Divergencia nas probabilidades: {diff_maxima}"
-
-    print("\n=== 3. SERIALIZACAO E VERIFICACAO DE INTEGRIDADE ===")
-    print(f"Artefato salvo: {caminho_modelo}")
-    print(f"SHA-256:        {hash_modelo}")
-    print(f"Diff maxima entre modelo em memoria e carregado: {diff_maxima}")
+    assert np.array_equal(preds_orig, preds_carr)
+    assert diff_maxima == 0.0
 
     tabela_pred = exemplos.copy()
     tabela_pred["classe_prevista"] = preds_carr
     tabela_pred["interpretacao"] = np.where(preds_carr == 1, "Ocupado (1)", "Desocupado (0)")
     tabela_pred["prob_ocupado"] = np.round(probs_carr, 4)
 
-    print("\n=== 4. EXEMPLOS DE PREDICOES (MODELO RECARREGADO) ===")
-    print(tabela_pred[["cenario", "Temperature", "Light", "CO2", "interpretacao", "prob_ocupado"]].to_string(index=False))
-
     relatorio = {
         "auditoria": auditoria,
+        "anomalias_fisicas_treino": anomalias_fisicas,
+        "correlacao_humidity_humidityratio": round(corr_umidade, 4),
+        "estatisticas_treino": stats_treino,
+        "exemplos_dentro_faixa_treino": dentro_faixa,
         "features": FEATURES,
         "alvo": ALVO,
         "modelo_arquivo": caminho_modelo.name,
@@ -121,6 +122,8 @@ def main() -> None:
         "exemplos_predicao": tabela_pred.to_dict(orient="records"),
     }
     (ARTIFACTS_DIR / "relatorio_execucao.json").write_text(json.dumps(relatorio, indent=2, ensure_ascii=False), encoding="utf-8")
+    print("OK SCRIPT | SHA-256:", hash_modelo, "| Corr HumidityRatio:", round(corr_umidade, 4))
+    print(tabela_pred[["cenario", "Temperature", "Light", "CO2", "interpretacao", "prob_ocupado"]].to_string(index=False))
 
 
 if __name__ == "__main__":
