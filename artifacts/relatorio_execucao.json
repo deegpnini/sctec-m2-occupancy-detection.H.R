@@ -1,0 +1,115 @@
+{
+  "auditoria": {
+    "datatraining.txt": {
+      "linhas": 8143,
+      "colunas": [
+        "date",
+        "Temperature",
+        "Humidity",
+        "Light",
+        "CO2",
+        "HumidityRatio",
+        "Occupancy"
+      ],
+      "nulos_total": 0,
+      "duplicadas": 0,
+      "distribuicao_alvo": {
+        "0": 6414,
+        "1": 1729
+      }
+    },
+    "datatest.txt": {
+      "linhas": 2665,
+      "colunas": [
+        "date",
+        "Temperature",
+        "Humidity",
+        "Light",
+        "CO2",
+        "HumidityRatio",
+        "Occupancy"
+      ],
+      "nulos_total": 0,
+      "duplicadas": 0,
+      "distribuicao_alvo": {
+        "0": 1693,
+        "1": 972
+      }
+    },
+    "datatest2.txt": {
+      "linhas": 9752,
+      "colunas": [
+        "date",
+        "Temperature",
+        "Humidity",
+        "Light",
+        "CO2",
+        "HumidityRatio",
+        "Occupancy"
+      ],
+      "nulos_total": 0,
+      "duplicadas": 0,
+      "distribuicao_alvo": {
+        "0": 7703,
+        "1": 2049
+      }
+    }
+  },
+  "features": [
+    "Temperature",
+    "Humidity",
+    "Light",
+    "CO2",
+    "HumidityRatio"
+  ],
+  "alvo": "Occupancy",
+  "modelo_arquivo": "pipeline_ocupacao_v1.joblib",
+  "modelo_sha256": "a5ddd7deca8766f6a2ce51c16da51dbb07e9a8ac0cdfc56ec9d10f51f687c7b0",
+  "diff_maxima_recarregamento": 0.0,
+  "exemplos_predicao": [
+    {
+      "cenario": "Sala vazia noturna (luz apagada, CO2 baixo)",
+      "Temperature": 20.5,
+      "Humidity": 25.0,
+      "Light": 0.0,
+      "CO2": 430.0,
+      "HumidityRatio": 0.00375,
+      "classe_prevista": 0,
+      "interpretacao": "Desocupado (0)",
+      "prob_ocupado": 0.0006
+    },
+    {
+      "cenario": "Inicio de expediente (luz natural moderada)",
+      "Temperature": 21.8,
+      "Humidity": 27.5,
+      "Light": 210.0,
+      "CO2": 580.0,
+      "HumidityRatio": 0.00448,
+      "classe_prevista": 0,
+      "interpretacao": "Desocupado (0)",
+      "prob_ocupado": 0.0143
+    },
+    {
+      "cenario": "Caso limitrofe (luz 430 lux, CO2 750 ppm)",
+      "Temperature": 23.2,
+      "Humidity": 27.3,
+      "Light": 430.0,
+      "CO2": 750.0,
+      "HumidityRatio": 0.0048,
+      "classe_prevista": 0,
+      "interpretacao": "Desocupado (0)",
+      "prob_ocupado": 0.3384
+    },
+    {
+      "cenario": "Reuniao cheia (CO2 alto, luz artificial)",
+      "Temperature": 24.0,
+      "Humidity": 31.0,
+      "Light": 480.0,
+      "CO2": 1150.0,
+      "HumidityRatio": 0.00575,
+      "classe_prevista": 1,
+      "interpretacao": "Ocupado (1)",
+      "prob_ocupado": 0.8146
+    }
+  ]
+}
