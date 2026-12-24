@@ -1,7 +1,7 @@
-# [M2S03 a S05] Atividade Pratica 1 - Deteccao de Ocupacao Predial (Occupancy Detection)
+# [M2S03 a S05] Atividade Pratica 1 - Detecçao de Ocupaçao Predial (Occupancy Detection)
 
 **Curso:** Carreira Tech - Trilha IA (Machine Learning Preditivo com Python)  
-**Aluno:** Helyton Renato Goncalves Ronchi  
+**Aluno:** Helyton Renato Gonçalves Ronchi  
 **Dataset:** Occupancy Detection (UCI Machine Learning Repository, DOI: https://doi.org/10.24432/C5X01N, Licenca CC BY 4.0)
 
 ## 1. Auditoria Inicial, Consistencia Fisica e Limitacoes
